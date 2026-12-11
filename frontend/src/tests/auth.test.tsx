@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../App';
 import { AuthProvider } from '../context/AuthContext';
 import { apiClient, authApi, TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../services/api';
+import { eventsService } from '../services/events.service';
 
 function renderWithRouter(initialEntries: string[] = ['/login']) {
   return render(
@@ -20,6 +21,7 @@ function renderWithRouter(initialEntries: string[] = ['/login']) {
 describe('Frontend Authentication & Role-Based Navigation', () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.spyOn(eventsService, 'getUpcomingEvents').mockResolvedValue([]);
   });
 
   afterEach(() => {

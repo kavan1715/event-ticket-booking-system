@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { EventsDashboardPage } from './pages/EventsDashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 
@@ -32,15 +33,7 @@ export function AppRoutes() {
           <Route path="/register" element={<RegisterPage />} />
 
           <Route element={<ProtectedRoute />}>
-            <Route
-              path="/events"
-              element={
-                <DashboardPlaceholder
-                  title="Upcoming Events"
-                  description="Browse and book tickets for upcoming events."
-                />
-              }
-            />
+            <Route path="/events" element={<EventsDashboardPage />} />
             <Route
               path="/bookings"
               element={
