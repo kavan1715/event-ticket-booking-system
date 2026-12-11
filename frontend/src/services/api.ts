@@ -9,6 +9,7 @@ import type {
 
 export const TOKEN_STORAGE_KEY = 'eventhub_token';
 export const USER_STORAGE_KEY = 'eventhub_user';
+export const AUTH_EXPIRED_EVENT = 'eventhub:auth-expired';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
@@ -24,6 +25,27 @@ apiClient.interceptors.request.use((config) => {
   }
   return config;
 });
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      const requestUrl = error.config?.url ?? '';
+      const isAuthEndpoint =
+        requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
+
+      if (!isAuthEndpoint) {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        localStorage.removeItem(USER_STORAGE_KEY);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT));
+        }
+      }
+    }
+
+    return Promise.reject(error);
+  },
+);
 
 /**
  * Extracts a clean, user-facing error message from an Axios or unknown error.

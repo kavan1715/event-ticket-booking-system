@@ -1,10 +1,11 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../App';
 import { AuthProvider } from '../context/AuthContext';
-import { authApi, TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../services/api';
+import { apiClient, authApi, TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../services/api';
 
 function renderWithRouter(initialEntries: string[] = ['/login']) {
   return render(
@@ -162,6 +163,53 @@ describe('Frontend Authentication & Role-Based Navigation', () => {
 
       await user.click(screen.getByRole('button', { name: /logout/i }));
 
+      expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
+      expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
+      expect(localStorage.getItem(USER_STORAGE_KEY)).toBeNull();
+    });
+  });
+
+  describe('API Client Interceptors & 401 Session Handling', () => {
+    it('attaches Bearer token from localStorage and clears session on protected 401 response', async () => {
+      localStorage.setItem(TOKEN_STORAGE_KEY, 'expired-jwt');
+      localStorage.setItem(
+        USER_STORAGE_KEY,
+        JSON.stringify({ id: 'u1', name: 'Regular User', email: 'u@test.com', role: 'USER' }),
+      );
+
+      renderWithRouter(['/events']);
+      expect(await screen.findByRole('heading', { name: /upcoming events/i })).toBeInTheDocument();
+
+      // Verify request interceptor injects Authorization header
+      const adapterSpy = vi.fn().mockRejectedValue(
+        new AxiosError(
+          'Unauthorized',
+          'ERR_BAD_REQUEST',
+          { url: '/events', headers: new AxiosHeaders() },
+          null,
+          {
+            status: 401,
+            statusText: 'Unauthorized',
+            headers: {},
+            config: { url: '/events', headers: new AxiosHeaders() },
+            data: { status: 'error', message: 'Invalid or expired authentication token' },
+          },
+        ),
+      );
+
+      const originalAdapter = apiClient.defaults.adapter;
+      apiClient.defaults.adapter = adapterSpy;
+
+      try {
+        await act(async () => {
+          await expect(apiClient.get('/events')).rejects.toThrow();
+        });
+      } finally {
+        apiClient.defaults.adapter = originalAdapter;
+      }
+
+      const requestConfig = adapterSpy.mock.calls[0][0] as { headers: AxiosHeaders };
+      expect(requestConfig.headers.Authorization).toBe('Bearer expired-jwt');
       expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
       expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
       expect(localStorage.getItem(USER_STORAGE_KEY)).toBeNull();
