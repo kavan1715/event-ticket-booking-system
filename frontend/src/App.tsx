@@ -2,20 +2,11 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { EventsDashboardPage } from './pages/EventsDashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
 import { RegisterPage } from './pages/RegisterPage';
-
-function DashboardPlaceholder({ title, description }: { title: string; description: string }) {
-  return (
-    <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        <p className="mt-2 text-sm text-slate-600">{description}</p>
-      </div>
-    </section>
-  );
-}
 
 function DefaultRedirect() {
   const { isAuthenticated } = useAuth();
@@ -34,27 +25,11 @@ export function AppRoutes() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/events" element={<EventsDashboardPage />} />
-            <Route
-              path="/bookings"
-              element={
-                <DashboardPlaceholder
-                  title="My Bookings"
-                  description="View and manage your ticket reservations."
-                />
-              }
-            />
+            <Route path="/bookings" element={<MyBookingsPage />} />
           </Route>
 
           <Route element={<ProtectedRoute requireAdmin />}>
-            <Route
-              path="/admin"
-              element={
-                <DashboardPlaceholder
-                  title="Admin Panel"
-                  description="Create, edit, delete events, and manage seat inventory."
-                />
-              }
-            />
+            <Route path="/admin" element={<AdminDashboardPage />} />
           </Route>
 
           <Route path="*" element={<DefaultRedirect />} />

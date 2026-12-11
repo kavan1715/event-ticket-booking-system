@@ -1,4 +1,10 @@
-import type { ApiSuccess, Event, SearchEventsParams } from '../types';
+import type {
+  ApiSuccess,
+  CreateEventPayload,
+  Event,
+  SearchEventsParams,
+  UpdateEventPayload,
+} from '../types';
 import { apiClient } from './api';
 
 export const eventsService = {
@@ -16,5 +22,30 @@ export const eventsService = {
       params: cleanedParams,
     });
     return response.data.data.events;
+  },
+
+  async createEvent(payload: CreateEventPayload): Promise<Event> {
+    const response = await apiClient.post<ApiSuccess<{ event: Event }>>('/events', payload);
+    return response.data.data.event;
+  },
+
+  async updateEvent(eventId: string, payload: UpdateEventPayload): Promise<Event> {
+    const response = await apiClient.put<ApiSuccess<{ event: Event }>>(
+      `/events/${eventId}`,
+      payload,
+    );
+    return response.data.data.event;
+  },
+
+  async deleteEvent(eventId: string): Promise<void> {
+    await apiClient.delete(`/events/${eventId}`);
+  },
+
+  async addSeats(eventId: string, seats: number): Promise<Event> {
+    const response = await apiClient.post<ApiSuccess<{ event: Event }>>(
+      `/events/${eventId}/add-seats`,
+      { seats },
+    );
+    return response.data.data.event;
   },
 };

@@ -9,4 +9,16 @@ export const bookingsService = {
     );
     return response.data.data.booking;
   },
+
+  async getMyBookings(): Promise<Booking[]> {
+    const response = await apiClient.get<ApiSuccess<{ bookings: Booking[] }>>('/bookings/me');
+    return response.data.data.bookings;
+  },
+
+  async cancelBooking(bookingId: string): Promise<Booking> {
+    const response = await apiClient.post<ApiSuccess<{ booking: Booking }>>(
+      `/bookings/${bookingId}/cancel`,
+    );
+    return response.data.data.booking;
+  },
 };
