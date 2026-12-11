@@ -95,6 +95,7 @@ describe('MyBookingsPage & AdminDashboardPage', () => {
       expect(await screen.findByText('Future Confirmed Show')).toBeInTheDocument();
       expect(screen.getByText('Cancelled Show')).toBeInTheDocument();
       expect(screen.getByText('Past Show')).toBeInTheDocument();
+      expect(screen.getAllByText('₹100.00').length).toBeGreaterThanOrEqual(1);
 
       // Only 1 Cancel Booking button should be rendered (for futureConfirmed)
       const cancelButtons = screen.getAllByRole('button', { name: /cancel booking/i });
@@ -195,7 +196,8 @@ describe('MyBookingsPage & AdminDashboardPage', () => {
       });
 
       expect(await screen.findByText('Craftsmanship Keynote')).toBeInTheDocument();
-      expect(screen.getByText('80')).toBeInTheDocument();
+      expect(screen.getByText('₹120.00')).toBeInTheDocument();
+      expect(screen.getAllByText('80').length).toBeGreaterThanOrEqual(1);
 
       // Now add 50 seats
       await user.click(screen.getByRole('button', { name: /add seats/i }));
@@ -210,7 +212,7 @@ describe('MyBookingsPage & AdminDashboardPage', () => {
         expect(addSeatsSpy).toHaveBeenCalledWith('evt-created', 50);
       });
 
-      expect(await screen.findByText('130')).toBeInTheDocument();
+      expect((await screen.findAllByText('130')).length).toBeGreaterThanOrEqual(1);
     });
   });
 });

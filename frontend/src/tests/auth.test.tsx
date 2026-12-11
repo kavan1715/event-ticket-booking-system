@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../App';
 import { AuthProvider } from '../context/AuthContext';
 import { apiClient, authApi, TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../services/api';
+import { THEME_STORAGE_KEY } from '../context/ThemeContext';
 import { eventsService } from '../services/events.service';
 
 function renderWithRouter(initialEntries: string[] = ['/login']) {
@@ -21,6 +22,7 @@ function renderWithRouter(initialEntries: string[] = ['/login']) {
 describe('Frontend Authentication & Role-Based Navigation', () => {
   beforeEach(() => {
     localStorage.clear();
+    document.documentElement.classList.remove('dark');
     vi.spyOn(eventsService, 'getUpcomingEvents').mockResolvedValue([]);
   });
 
@@ -168,6 +170,24 @@ describe('Frontend Authentication & Role-Based Navigation', () => {
       expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
       expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
       expect(localStorage.getItem(USER_STORAGE_KEY)).toBeNull();
+    });
+
+    it('toggles Light/Dark theme class on html and persists preference', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(['/login']);
+
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+      const toggleButtons = screen.getAllByRole('button', { name: /toggle theme/i });
+      await user.click(toggleButtons[0]);
+
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+      expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+
+      await user.click(toggleButtons[0]);
+
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+      expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
     });
   });
 

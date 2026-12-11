@@ -14,7 +14,8 @@ import { Link } from 'react-router-dom';
 import { extractApiErrorMessage } from '../services/api';
 import { bookingsService } from '../services/bookings.service';
 import type { Booking, Event } from '../types';
-import { formatCurrency, formatEventDateTime } from '../utils/format';
+import { formatEventDateTime } from '../utils/format';
+import { formatCurrency } from '../utils/formatCurrency';
 
 interface BookingModalProps {
   event: Event;
@@ -65,56 +66,62 @@ export function BookingModal({ event, onClose, onBookingSuccess }: BookingModalP
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="booking-modal-title"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="w-full max-w-lg rounded-2xl border border-[#E2E0DB] bg-white p-6 shadow-2xl dark:border-[#2E2E2E] dark:bg-[#1A1A1A]">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E2E0DB] pb-4 dark:border-[#2E2E2E]">
           <div>
-            <span className="inline-block rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-xs font-semibold text-indigo-700">
+            <span className="inline-block rounded-md bg-[#F3ECE0] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#111111] dark:bg-[#252525] dark:text-[#C8A96B]">
               {event.eventCode}
             </span>
-            <h2 id="booking-modal-title" className="mt-1.5 text-xl font-bold text-slate-900">
-              {confirmedBooking ? 'Booking Confirmed!' : `Book Tickets — ${event.name}`}
+            <h2
+              id="booking-modal-title"
+              className="font-display mt-2 text-2xl font-bold text-[#111111] dark:text-[#F7F6F2]"
+            >
+              {confirmedBooking ? 'Booking Confirmed!' : `Reserve Seats — ${event.name}`}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close booking modal"
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-xl p-1.5 text-[#858585] transition-colors hover:bg-[#FAF7F0] hover:text-[#111111] dark:hover:bg-[#252525] dark:hover:text-[#F7F6F2]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+        {/* Summary Panel */}
+        <div className="mt-4 space-y-2 rounded-xl border border-[#E2E0DB] bg-[#FAF7F0] p-4 text-sm text-[#555555] dark:border-[#2E2E2E] dark:bg-[#252525] dark:text-[#D1CEC7]">
           <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-indigo-600" />
+            <Calendar className="h-4 w-4 text-[#C8A96B]" />
             <span>{formatEventDateTime(event.dateTime)}</span>
           </div>
           <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-indigo-600" />
+            <MapPin className="h-4 w-4 text-[#C8A96B]" />
             <span>{event.venue}</span>
           </div>
-          <div className="flex items-center justify-between pt-1 text-xs font-medium text-slate-500">
-            <span>Unit Price: {formatCurrency(event.ticketPrice)}</span>
-            <span>{event.seatsAvailable} seats available</span>
+          <div className="flex items-center justify-between border-t border-[#E2E0DB] pt-2 text-xs font-medium text-[#555555] dark:border-[#2E2E2E] dark:text-[#A8A59E]">
+            <span className="tabular-nums">
+              Per Ticket: <strong className="text-[#111111] dark:text-[#F7F6F2]">{formatCurrency(event.ticketPrice)}</strong>
+            </span>
+            <span className="tabular-nums">{event.seatsAvailable} seats available</span>
           </div>
         </div>
 
         {confirmedBooking ? (
           <div className="mt-5 space-y-5">
-            <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+            <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-200">
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
               <div>
                 <p className="font-semibold">
                   Reserved {confirmedBooking.tickets} ticket
                   {confirmedBooking.tickets > 1 ? 's' : ''} for {event.name}
                 </p>
-                <p className="mt-1 text-emerald-700">
+                <p className="mt-1 tabular-nums">
                   Total Paid: <strong>{formatCurrency(confirmedBooking.totalPrice)}</strong>
                 </p>
               </div>
@@ -124,14 +131,14 @@ export function BookingModal({ event, onClose, onBookingSuccess }: BookingModalP
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-[#E2E0DB] bg-white px-4 py-2 text-sm font-medium text-[#111111] hover:border-[#C8A96B] dark:border-[#2E2E2E] dark:bg-[#252525] dark:text-[#F7F6F2]"
               >
                 Back to Events
               </button>
               <Link
                 to="/bookings"
                 onClick={onClose}
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                className="rounded-xl bg-[#111111] px-4 py-2 text-sm font-semibold text-[#F7F6F2] hover:bg-[#C8A96B] hover:text-[#111111] dark:bg-[#C8A96B] dark:text-[#111111] dark:hover:bg-[#B89758]"
               >
                 View My Bookings
               </Link>
@@ -142,7 +149,7 @@ export function BookingModal({ event, onClose, onBookingSuccess }: BookingModalP
             {errorMessage && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+                className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-300"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{errorMessage}</span>
@@ -152,7 +159,7 @@ export function BookingModal({ event, onClose, onBookingSuccess }: BookingModalP
             <div>
               <label
                 htmlFor="ticket-quantity"
-                className="mb-2 block text-sm font-medium text-slate-700"
+                className="mb-2 block text-xs font-semibold tracking-wide text-[#555555] uppercase dark:text-[#A8A59E]"
               >
                 Number of tickets
               </label>
@@ -162,7 +169,7 @@ export function BookingModal({ event, onClose, onBookingSuccess }: BookingModalP
                   onClick={() => updateTickets(tickets - 1)}
                   disabled={tickets <= 1 || isSubmitting}
                   aria-label="Decrease tickets"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#E2E0DB] bg-[#FAF7F0] text-[#111111] transition-colors hover:border-[#C8A96B] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#2E2E2E] dark:bg-[#252525] dark:text-[#F7F6F2]"
                 >
                   <Minus className="h-4 w-4" />
                 </button>
@@ -178,7 +185,7 @@ export function BookingModal({ event, onClose, onBookingSuccess }: BookingModalP
                     setErrorMessage(null);
                     setTickets(Number.isNaN(parsed) ? 1 : parsed);
                   }}
-                  className="w-24 rounded-xl border border-slate-300 px-3 py-2 text-center text-base font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-24 rounded-xl border border-[#E2E0DB] bg-[#FAF7F0] px-3 py-2 text-center text-base font-bold tabular-nums text-[#111111] focus:border-[#C8A96B] focus:outline-none focus:ring-2 focus:ring-[#C8A96B]/25 dark:border-[#2E2E2E] dark:bg-[#252525] dark:text-[#F7F6F2]"
                 />
 
                 <button
@@ -186,16 +193,21 @@ export function BookingModal({ event, onClose, onBookingSuccess }: BookingModalP
                   onClick={() => updateTickets(tickets + 1)}
                   disabled={tickets >= event.seatsAvailable || isSubmitting}
                   aria-label="Increase tickets"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#E2E0DB] bg-[#FAF7F0] text-[#111111] transition-colors hover:border-[#C8A96B] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#2E2E2E] dark:bg-[#252525] dark:text-[#F7F6F2]"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3">
-              <span className="text-sm font-medium text-slate-700">Total Price</span>
-              <span className="text-xl font-bold text-indigo-700" data-testid="booking-total">
+            <div className="flex items-center justify-between rounded-xl border border-[#C8A96B]/40 bg-[#F3ECE0] px-4 py-3.5 dark:border-[#C8A96B]/30 dark:bg-[#252525]">
+              <span className="text-sm font-medium text-[#111111] dark:text-[#F7F6F2]">
+                Total Payable
+              </span>
+              <span
+                className="text-2xl font-bold tabular-nums text-[#111111] dark:text-[#C8A96B]"
+                data-testid="booking-total"
+              >
                 {formatCurrency(totalPrice)}
               </span>
             </div>
@@ -205,14 +217,14 @@ export function BookingModal({ event, onClose, onBookingSuccess }: BookingModalP
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="rounded-xl border border-[#E2E0DB] bg-white px-4 py-2.5 text-sm font-medium text-[#111111] hover:border-[#C8A96B] disabled:opacity-50 dark:border-[#2E2E2E] dark:bg-[#252525] dark:text-[#F7F6F2]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting || !isQuantityValid}
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#111111] px-5 py-2.5 text-sm font-semibold text-[#F7F6F2] shadow-xs transition-colors hover:bg-[#C8A96B] hover:text-[#111111] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#C8A96B] dark:text-[#111111] dark:hover:bg-[#B89758]"
               >
                 {isSubmitting ? (
                   <>

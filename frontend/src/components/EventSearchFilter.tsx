@@ -23,20 +23,24 @@ export function EventSearchFilter({
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
 
+  const buildParams = (nextCategory = category): SearchEventsParams => ({
+    name: name.trim() || undefined,
+    venue: venue.trim() || undefined,
+    category: nextCategory !== 'All' ? nextCategory : undefined,
+    startDate: startDate ? `${startDate}T00:00:00.000Z` : undefined,
+    endDate: endDate ? `${endDate}T23:59:59.999Z` : undefined,
+    minPrice: minPrice !== '' ? Number(minPrice) : undefined,
+    maxPrice: maxPrice !== '' ? Number(maxPrice) : undefined,
+  });
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    onSearch(buildParams());
+  };
 
-    const params: SearchEventsParams = {
-      name: name.trim() || undefined,
-      venue: venue.trim() || undefined,
-      category: category !== 'All' ? category : undefined,
-      startDate: startDate ? `${startDate}T00:00:00.000Z` : undefined,
-      endDate: endDate ? `${endDate}T23:59:59.999Z` : undefined,
-      minPrice: minPrice !== '' ? Number(minPrice) : undefined,
-      maxPrice: maxPrice !== '' ? Number(maxPrice) : undefined,
-    };
-
-    onSearch(params);
+  const handleCategoryPillClick = (nextCategory: string) => {
+    setCategory(nextCategory);
+    onSearch(buildParams(nextCategory));
   };
 
   const handleReset = () => {
@@ -50,15 +54,46 @@ export function EventSearchFilter({
     onReset();
   };
 
+  const inputClass =
+    'w-full rounded-xl border border-[#E2E0DB] bg-[#FAF7F0] px-3 py-2 text-sm text-[#111111] placeholder:text-[#858585] focus:border-[#C8A96B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C8A96B]/25 dark:border-[#2E2E2E] dark:bg-[#252525] dark:text-[#F7F6F2] dark:placeholder:text-[#858585] dark:focus:bg-[#252525]';
+
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="rounded-2xl border border-[#E2E0DB] bg-white p-5 shadow-xs transition-colors dark:border-[#2E2E2E] dark:bg-[#1A1A1A]"
       aria-label="Search and filter events"
     >
+      {/* Quick Category Pills */}
+      <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-[#E2E0DB] pb-4 dark:border-[#2E2E2E]">
+        <span className="mr-1 text-xs font-semibold tracking-wider text-[#858585] uppercase">
+          Explore:
+        </span>
+        {CATEGORIES.map((option) => {
+          const active = category === option;
+          return (
+            <button
+              key={option}
+              type="button"
+              disabled={isLoading}
+              onClick={() => handleCategoryPillClick(option)}
+              className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-all ${
+                active
+                  ? 'bg-[#111111] text-[#C8A96B] shadow-xs dark:bg-[#C8A96B] dark:text-[#111111]'
+                  : 'border border-[#E2E0DB] bg-[#FAF7F0] text-[#555555] hover:border-[#C8A96B] hover:text-[#111111] dark:border-[#2E2E2E] dark:bg-[#252525] dark:text-[#A8A59E] dark:hover:text-[#F7F6F2]'
+              }`}
+            >
+              {option}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <label htmlFor="filter-name" className="mb-1 block text-xs font-medium text-slate-600">
+          <label
+            htmlFor="filter-name"
+            className="mb-1 block text-xs font-semibold tracking-wide text-[#555555] uppercase dark:text-[#A8A59E]"
+          >
             Event name
           </label>
           <input
@@ -67,12 +102,15 @@ export function EventSearchFilter({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Search by title..."
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className={inputClass}
           />
         </div>
 
         <div>
-          <label htmlFor="filter-venue" className="mb-1 block text-xs font-medium text-slate-600">
+          <label
+            htmlFor="filter-venue"
+            className="mb-1 block text-xs font-semibold tracking-wide text-[#555555] uppercase dark:text-[#A8A59E]"
+          >
             Venue
           </label>
           <input
@@ -80,15 +118,15 @@ export function EventSearchFilter({
             type="text"
             value={venue}
             onChange={(e) => setVenue(e.target.value)}
-            placeholder="City or stadium..."
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            placeholder="City or arena..."
+            className={inputClass}
           />
         </div>
 
         <div>
           <label
             htmlFor="filter-category"
-            className="mb-1 block text-xs font-medium text-slate-600"
+            className="mb-1 block text-xs font-semibold tracking-wide text-[#555555] uppercase dark:text-[#A8A59E]"
           >
             Category
           </label>
@@ -96,7 +134,7 @@ export function EventSearchFilter({
             id="filter-category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className={inputClass}
           >
             {CATEGORIES.map((option) => (
               <option key={option} value={option}>
@@ -110,9 +148,9 @@ export function EventSearchFilter({
           <div>
             <label
               htmlFor="filter-min-price"
-              className="mb-1 block text-xs font-medium text-slate-600"
+              className="mb-1 block text-xs font-semibold tracking-wide text-[#555555] uppercase dark:text-[#A8A59E]"
             >
-              Min price
+              Min ₹
             </label>
             <input
               id="filter-min-price"
@@ -121,16 +159,16 @@ export function EventSearchFilter({
               step="0.01"
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
-              placeholder="0"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              placeholder="Min ₹"
+              className={inputClass}
             />
           </div>
           <div>
             <label
               htmlFor="filter-max-price"
-              className="mb-1 block text-xs font-medium text-slate-600"
+              className="mb-1 block text-xs font-semibold tracking-wide text-[#555555] uppercase dark:text-[#A8A59E]"
             >
-              Max price
+              Max ₹
             </label>
             <input
               id="filter-max-price"
@@ -139,8 +177,8 @@ export function EventSearchFilter({
               step="0.01"
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
-              placeholder="Any"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              placeholder="Max ₹"
+              className={inputClass}
             />
           </div>
         </div>
@@ -148,7 +186,7 @@ export function EventSearchFilter({
         <div>
           <label
             htmlFor="filter-start-date"
-            className="mb-1 block text-xs font-medium text-slate-600"
+            className="mb-1 block text-xs font-semibold tracking-wide text-[#555555] uppercase dark:text-[#A8A59E]"
           >
             Start date
           </label>
@@ -157,14 +195,14 @@ export function EventSearchFilter({
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className={inputClass}
           />
         </div>
 
         <div>
           <label
             htmlFor="filter-end-date"
-            className="mb-1 block text-xs font-medium text-slate-600"
+            className="mb-1 block text-xs font-semibold tracking-wide text-[#555555] uppercase dark:text-[#A8A59E]"
           >
             End date
           </label>
@@ -173,7 +211,7 @@ export function EventSearchFilter({
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className={inputClass}
           />
         </div>
 
@@ -181,7 +219,7 @@ export function EventSearchFilter({
           <button
             type="submit"
             disabled={isLoading}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#111111] px-4 py-2 text-sm font-semibold text-[#F7F6F2] shadow-xs transition-colors hover:bg-[#C8A96B] hover:text-[#111111] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#C8A96B] dark:text-[#111111] dark:hover:bg-[#B89758]"
           >
             <Search className="h-4 w-4" />
             <span>Search</span>
@@ -190,9 +228,9 @@ export function EventSearchFilter({
             type="button"
             onClick={handleReset}
             disabled={isLoading}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E0DB] bg-white px-4 py-2 text-sm font-medium text-[#111111] transition-colors hover:border-[#C8A96B] hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#2E2E2E] dark:bg-[#252525] dark:text-[#F7F6F2] dark:hover:border-[#C8A96B]"
           >
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcw className="h-4 w-4 text-[#C8A96B]" />
             <span>Reset Filters</span>
           </button>
         </div>

@@ -1,6 +1,4 @@
-export function formatCurrency(amount: number): string {
-  return `$${amount.toFixed(2)}`;
-}
+export { formatCurrency } from './formatCurrency';
 
 export function formatEventDateTime(isoDate: string): string {
   const date = new Date(isoDate);
@@ -8,7 +6,7 @@ export function formatEventDateTime(isoDate: string): string {
     return isoDate;
   }
 
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat('en-IN', {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);

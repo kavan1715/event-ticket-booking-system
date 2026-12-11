@@ -51,16 +51,16 @@ describe('Events Dashboard, Search Filter & Booking Modal', () => {
   });
 
   describe('EventCard rules', () => {
-    it('renders active upcoming event with enabled Book button', () => {
+    it('renders active upcoming event with enabled Book Tickets button and INR currency', () => {
       const onBook = vi.fn();
-      render(<EventCard event={makeEvent({ seatsAvailable: 25 })} onBook={onBook} />);
+      render(<EventCard event={makeEvent({ ticketPrice: 1499, seatsAvailable: 25 })} onBook={onBook} />);
 
       expect(screen.getByText('EVT-CONC-001')).toBeInTheDocument();
       expect(screen.getByText('Neon Echoes Live')).toBeInTheDocument();
-      expect(screen.getByText('$49.99')).toBeInTheDocument();
+      expect(screen.getByText('₹1,499.00')).toBeInTheDocument();
       expect(screen.getByText('25 seats left')).toBeInTheDocument();
 
-      const bookBtn = screen.getByRole('button', { name: /^book$/i });
+      const bookBtn = screen.getByRole('button', { name: /^book tickets$/i });
       expect(bookBtn).toBeEnabled();
     });
 
@@ -100,17 +100,17 @@ describe('Events Dashboard, Search Filter & Booking Modal', () => {
       renderDashboard();
 
       expect(await screen.findByText('Neon Echoes Live')).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: /^book$/i }));
+      await user.click(screen.getByRole('button', { name: /^book tickets$/i }));
 
       expect(screen.getByRole('dialog')).toBeInTheDocument();
-      expect(screen.getByTestId('booking-total')).toHaveTextContent('$49.99');
+      expect(screen.getByTestId('booking-total')).toHaveTextContent('₹49.99');
 
       const increaseBtn = screen.getByRole('button', { name: /increase tickets/i });
       await user.click(increaseBtn);
       await user.click(increaseBtn);
 
       expect(screen.getByLabelText(/number of tickets/i)).toHaveValue(3);
-      expect(screen.getByTestId('booking-total')).toHaveTextContent('$149.97');
+      expect(screen.getByTestId('booking-total')).toHaveTextContent('₹149.97');
 
       await user.click(screen.getByRole('button', { name: /confirm booking/i }));
 
@@ -146,8 +146,8 @@ describe('Events Dashboard, Search Filter & Booking Modal', () => {
 
       await user.type(screen.getByLabelText(/event name/i), 'Jazz');
       await user.selectOptions(screen.getByLabelText(/category/i), 'Concert');
-      await user.type(screen.getByLabelText(/min price/i), '40');
-      await user.type(screen.getByLabelText(/max price/i), '100');
+      await user.type(screen.getByLabelText(/min ₹/i), '40');
+      await user.type(screen.getByLabelText(/max ₹/i), '100');
       await user.click(screen.getByRole('button', { name: /^search$/i }));
 
       await waitFor(() => {

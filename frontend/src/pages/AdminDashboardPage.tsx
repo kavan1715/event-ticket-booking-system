@@ -1,6 +1,9 @@
 import {
   AlertCircle,
+  Armchair,
+  CalendarDays,
   CheckCircle2,
+  Layers,
   Loader2,
   Pencil,
   Plus,
@@ -8,13 +11,14 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AddSeatsModal } from '../components/AddSeatsModal';
 import { EventFormModal } from '../components/EventFormModal';
 import { extractApiErrorMessage } from '../services/api';
 import { eventsService } from '../services/events.service';
 import type { Event } from '../types';
-import { formatCurrency, formatEventDateTime } from '../utils/format';
+import { formatEventDateTime } from '../utils/format';
+import { formatCurrency } from '../utils/formatCurrency';
 
 export function AdminDashboardPage() {
   const [events, setEvents] = useState<Event[]>([]);
@@ -44,6 +48,16 @@ export function AdminDashboardPage() {
   useEffect(() => {
     void loadEvents();
   }, [loadEvents]);
+
+  const kpis = useMemo(() => {
+    const totalSeats = events.reduce((sum, evt) => sum + evt.seatsAvailable, 0);
+    const activeCategories = new Set(events.map((evt) => evt.category.toLowerCase())).size;
+    return {
+      totalEvents: events.length,
+      totalSeats,
+      activeCategories,
+    };
+  }, [events]);
 
   const handleOpenCreate = () => {
     setErrorMessage(null);
@@ -105,32 +119,73 @@ export function AdminDashboardPage() {
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
-            <ShieldCheck className="h-3.5 w-3.5" />
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#C8A96B]/40 bg-[#F3ECE0] px-3 py-1 text-xs font-semibold text-[#111111] dark:bg-[#252525] dark:text-[#C8A96B]">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#C8A96B]" />
             <span>Administrator Workspace</span>
           </div>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Admin Panel</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Create, edit, delete events, and top up available seat inventory.
+          <h1 className="font-display mt-2 text-3xl font-bold tracking-tight text-[#111111] dark:text-[#F7F6F2]">
+            Admin Panel
+          </h1>
+          <p className="mt-1 text-sm text-[#555555] dark:text-[#A8A59E]">
+            Create, edit, delete events, and manage seat inventory across categories.
           </p>
         </div>
 
         <button
           type="button"
           onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#111111] px-4 py-2.5 text-sm font-semibold text-[#F7F6F2] shadow-xs transition-colors hover:bg-[#C8A96B] hover:text-[#111111] dark:bg-[#C8A96B] dark:text-[#111111] dark:hover:bg-[#B89758]"
         >
           <Plus className="h-4 w-4" />
           <span>Create Event</span>
         </button>
       </div>
 
+      {/* KPI Stat Cards */}
+      <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-[#E2E0DB] bg-white p-5 shadow-xs dark:border-[#2E2E2E] dark:bg-[#1A1A1A]">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold tracking-wider text-[#858585] uppercase">
+              Total Upcoming Events
+            </p>
+            <CalendarDays className="h-4 w-4 text-[#C8A96B]" />
+          </div>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-[#111111] dark:text-[#F7F6F2]">
+            {kpis.totalEvents}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-[#E2E0DB] bg-white p-5 shadow-xs dark:border-[#2E2E2E] dark:bg-[#1A1A1A]">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold tracking-wider text-[#858585] uppercase">
+              Total Available Seats
+            </p>
+            <Armchair className="h-4 w-4 text-[#C8A96B]" />
+          </div>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-[#111111] dark:text-[#C8A96B]">
+            {kpis.totalSeats}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-[#E2E0DB] bg-white p-5 shadow-xs dark:border-[#2E2E2E] dark:bg-[#1A1A1A]">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold tracking-wider text-[#858585] uppercase">
+              Active Categories
+            </p>
+            <Layers className="h-4 w-4 text-[#C8A96B]" />
+          </div>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-[#111111] dark:text-[#F7F6F2]">
+            {kpis.activeCategories}
+          </p>
+        </div>
+      </div>
+
       {successMessage && (
         <div
           role="status"
-          className="mb-6 flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-800"
+          className="mb-6 flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-200"
         >
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <span>{successMessage}</span>
         </div>
       )}
@@ -138,7 +193,7 @@ export function AdminDashboardPage() {
       {errorMessage && (
         <div
           role="alert"
-          className="mb-6 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700"
+          className="mb-6 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-300"
         >
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
           <span>{errorMessage}</span>
@@ -146,56 +201,63 @@ export function AdminDashboardPage() {
       )}
 
       {isLoading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+        <div className="rounded-2xl border border-[#E2E0DB] bg-white p-8 text-center text-sm text-[#858585] dark:border-[#2E2E2E] dark:bg-[#1A1A1A]">
           Loading events...
         </div>
       ) : events.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-          <h2 className="text-lg font-semibold text-slate-900">No upcoming events</h2>
-          <p className="mt-1.5 text-sm text-slate-600">
+        <div className="rounded-2xl border border-dashed border-[#E2E0DB] bg-white px-6 py-16 text-center dark:border-[#2E2E2E] dark:bg-[#1A1A1A]">
+          <h2 className="font-display text-xl font-bold text-[#111111] dark:text-[#F7F6F2]">
+            No upcoming events
+          </h2>
+          <p className="mt-1.5 text-sm text-[#555555] dark:text-[#A8A59E]">
             Click &ldquo;Create Event&rdquo; to publish your first event.
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-[#E2E0DB] bg-white shadow-xs dark:border-[#2E2E2E] dark:bg-[#1A1A1A]">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold tracking-wider text-slate-600 uppercase">
+            <table className="min-w-full divide-y divide-[#E2E0DB] text-left text-sm dark:divide-[#2E2E2E]">
+              <thead className="bg-[#FAF7F0] text-xs font-semibold tracking-wider text-[#555555] uppercase dark:bg-[#252525] dark:text-[#A8A59E]">
                 <tr>
                   <th className="px-5 py-3.5">Event</th>
                   <th className="px-5 py-3.5">Category</th>
-                  <th className="px-5 py-3.5">Date & Venue</th>
+                  <th className="px-5 py-3.5">Date &amp; Venue</th>
                   <th className="px-5 py-3.5">Price</th>
                   <th className="px-5 py-3.5">Seats</th>
                   <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E2E0DB] dark:divide-[#2E2E2E]">
                 {events.map((event) => {
                   const isConfirmingDelete = confirmDeleteId === event.id;
                   const isDeleting = deletingId === event.id;
 
                   return (
-                    <tr key={event.id} className="hover:bg-slate-50/70">
+                    <tr
+                      key={event.id}
+                      className="transition-colors hover:bg-[#FAF7F0]/70 dark:hover:bg-[#252525]/60"
+                    >
                       <td className="px-5 py-4">
-                        <p className="font-mono text-xs font-semibold text-indigo-700">
+                        <p className="font-mono text-xs font-semibold text-[#8A6D35] dark:text-[#C8A96B]">
                           {event.eventCode}
                         </p>
-                        <p className="mt-0.5 font-semibold text-slate-900">{event.name}</p>
+                        <p className="mt-0.5 font-semibold text-[#111111] dark:text-[#F7F6F2]">
+                          {event.name}
+                        </p>
                       </td>
                       <td className="px-5 py-4">
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                        <span className="rounded-full border border-[#E2E0DB] bg-[#FAF7F0] px-2.5 py-0.5 text-xs font-medium text-[#555555] dark:border-[#2E2E2E] dark:bg-[#252525] dark:text-[#F7F6F2]">
                           {event.category}
                         </span>
                       </td>
-                      <td className="px-5 py-4 text-slate-600">
+                      <td className="px-5 py-4 text-[#555555] dark:text-[#A8A59E]">
                         <p>{formatEventDateTime(event.dateTime)}</p>
-                        <p className="text-xs text-slate-500">{event.venue}</p>
+                        <p className="text-xs text-[#858585]">{event.venue}</p>
                       </td>
-                      <td className="px-5 py-4 font-semibold text-slate-900">
+                      <td className="px-5 py-4 font-semibold tabular-nums text-[#111111] dark:text-[#F7F6F2]">
                         {formatCurrency(event.ticketPrice)}
                       </td>
-                      <td className="px-5 py-4 font-semibold text-slate-900">
+                      <td className="px-5 py-4 font-semibold tabular-nums text-[#111111] dark:text-[#C8A96B]">
                         {event.seatsAvailable}
                       </td>
                       <td className="px-5 py-4 text-right">
@@ -217,7 +279,7 @@ export function AdminDashboardPage() {
                               type="button"
                               disabled={isDeleting}
                               onClick={() => setConfirmDeleteId(null)}
-                              className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                              className="rounded-lg border border-[#E2E0DB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111111] dark:border-[#2E2E2E] dark:bg-[#252525] dark:text-[#F7F6F2]"
                             >
                               Cancel
                             </button>
@@ -227,15 +289,15 @@ export function AdminDashboardPage() {
                             <button
                               type="button"
                               onClick={() => setSeatsEvent(event)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#C8A96B]/40 bg-[#F3ECE0] px-2.5 py-1.5 text-xs font-semibold text-[#111111] transition-colors hover:border-[#C8A96B] hover:bg-[#C8A96B]/25 dark:bg-[#252525] dark:text-[#C8A96B]"
                             >
-                              <PlusCircle className="h-3.5 w-3.5" />
+                              <PlusCircle className="h-3.5 w-3.5 text-[#C8A96B]" />
                               <span>Add Seats</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleOpenEdit(event)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#E2E0DB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111111] hover:border-[#C8A96B] dark:border-[#2E2E2E] dark:bg-[#252525] dark:text-[#F7F6F2]"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                               <span>Edit</span>
@@ -243,7 +305,7 @@ export function AdminDashboardPage() {
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(event.id)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-300"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                               <span>Delete</span>
