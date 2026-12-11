@@ -1,0 +1,170 @@
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppRoutes } from '../App';
+import { AuthProvider } from '../context/AuthContext';
+import { authApi, TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../services/api';
+
+function renderWithRouter(initialEntries: string[] = ['/login']) {
+  return render(
+    <MemoryRouter initialEntries={initialEntries}>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe('Frontend Authentication & Role-Based Navigation', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  describe('LoginPage', () => {
+    it('validates email and password client-side before calling API', async () => {
+      const user = userEvent.setup();
+      const loginSpy = vi.spyOn(authApi, 'login');
+      renderWithRouter(['/login']);
+
+      await user.type(screen.getByLabelText(/email address/i), 'invalid-email');
+      await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(/valid email address/i);
+      expect(loginSpy).not.toHaveBeenCalled();
+
+      await user.clear(screen.getByLabelText(/email address/i));
+      await user.type(screen.getByLabelText(/email address/i), 'alice@example.com');
+      await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(/enter your password/i);
+      expect(loginSpy).not.toHaveBeenCalled();
+    });
+
+    it('supports quick-fill demo buttons and submits valid credentials to navigate to /events', async () => {
+      const user = userEvent.setup();
+      const loginSpy = vi.spyOn(authApi, 'login').mockResolvedValue({
+        token: 'jwt-user-token',
+        user: {
+          id: 'u1',
+          name: 'Sample User',
+          email: 'user@eventhub.com',
+          role: 'USER',
+        },
+      });
+
+      renderWithRouter(['/login']);
+
+      await user.click(screen.getByRole('button', { name: /demo user/i }));
+      expect(screen.getByLabelText(/email address/i)).toHaveValue('user@eventhub.com');
+      expect(screen.getByLabelText(/^password$/i)).toHaveValue('User@12345');
+
+      await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+      await waitFor(() => {
+        expect(loginSpy).toHaveBeenCalledWith({
+          email: 'user@eventhub.com',
+          password: 'User@12345',
+        });
+      });
+
+      expect(await screen.findByRole('heading', { name: /upcoming events/i })).toBeInTheDocument();
+      expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('jwt-user-token');
+    });
+
+    it('renders normalized API error message when login fails', async () => {
+      const user = userEvent.setup();
+      vi.spyOn(authApi, 'login').mockRejectedValue(new Error('Invalid email or password'));
+
+      renderWithRouter(['/login']);
+
+      await user.type(screen.getByLabelText(/email address/i), 'alice@example.com');
+      await user.type(screen.getByLabelText(/^password$/i), 'WrongPassword123');
+      await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
+    });
+  });
+
+  describe('RegisterPage', () => {
+    it('validates password match and registers a new user cleanly', async () => {
+      const user = userEvent.setup();
+      const registerSpy = vi.spyOn(authApi, 'register').mockResolvedValue({
+        token: 'jwt-new-user',
+        user: {
+          id: 'u2',
+          name: 'Alice Johnson',
+          email: 'alice@example.com',
+          role: 'USER',
+        },
+      });
+
+      renderWithRouter(['/register']);
+
+      await user.type(screen.getByLabelText(/full name/i), 'Alice Johnson');
+      await user.type(screen.getByLabelText(/email address/i), 'alice@example.com');
+      await user.type(screen.getByLabelText(/^password$/i), 'StrongPass123!');
+      await user.type(screen.getByLabelText(/confirm password/i), 'Different123!');
+      await user.click(screen.getByRole('button', { name: /create account/i }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(/passwords do not match/i);
+      expect(registerSpy).not.toHaveBeenCalled();
+
+      await user.clear(screen.getByLabelText(/confirm password/i));
+      await user.type(screen.getByLabelText(/confirm password/i), 'StrongPass123!');
+      await user.click(screen.getByRole('button', { name: /create account/i }));
+
+      await waitFor(() => {
+        expect(registerSpy).toHaveBeenCalledWith({
+          name: 'Alice Johnson',
+          email: 'alice@example.com',
+          password: 'StrongPass123!',
+        });
+      });
+
+      expect(await screen.findByRole('heading', { name: /upcoming events/i })).toBeInTheDocument();
+    });
+  });
+
+  describe('Navbar & Role-Based Route Protection', () => {
+    it('hides Admin Panel for USER role and redirects /admin to /events', async () => {
+      localStorage.setItem(TOKEN_STORAGE_KEY, 'user-jwt');
+      localStorage.setItem(
+        USER_STORAGE_KEY,
+        JSON.stringify({ id: 'u1', name: 'Regular User', email: 'u@test.com', role: 'USER' }),
+      );
+
+      renderWithRouter(['/admin']);
+
+      expect(await screen.findByRole('heading', { name: /upcoming events/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /upcoming events/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /my bookings/i })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /admin panel/i })).not.toBeInTheDocument();
+    });
+
+    it('shows Admin Panel for ADMIN role, allows /admin route, and logs out cleanly', async () => {
+      const user = userEvent.setup();
+      localStorage.setItem(TOKEN_STORAGE_KEY, 'admin-jwt');
+      localStorage.setItem(
+        USER_STORAGE_KEY,
+        JSON.stringify({ id: 'a1', name: 'EventHub Admin', email: 'a@test.com', role: 'ADMIN' }),
+      );
+
+      renderWithRouter(['/admin']);
+
+      expect(await screen.findByRole('heading', { name: /admin panel/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /admin panel/i })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /logout/i }));
+
+      expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
+      expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
+      expect(localStorage.getItem(USER_STORAGE_KEY)).toBeNull();
+    });
+  });
+});
