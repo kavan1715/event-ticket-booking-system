@@ -21,6 +21,15 @@ function parsePort(rawPort: string | undefined): number {
   return parsed;
 }
 
+export function getDatabaseUrl(): string {
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL environment variable is missing or empty.');
+  }
+
+  return databaseUrl;
+}
+
 export const env: EnvConfig = Object.freeze({
   nodeEnv: process.env.NODE_ENV ?? 'development',
   port: parsePort(process.env.PORT),
