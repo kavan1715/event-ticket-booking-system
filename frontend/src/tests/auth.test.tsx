@@ -5,7 +5,13 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../App';
 import { AuthProvider } from '../context/AuthContext';
-import { apiClient, authApi, TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../services/api';
+import {
+  apiClient,
+  authApi,
+  normalizeApiBaseUrl,
+  TOKEN_STORAGE_KEY,
+  USER_STORAGE_KEY,
+} from '../services/api';
 import { THEME_STORAGE_KEY } from '../context/ThemeContext';
 import { eventsService } from '../services/events.service';
 
@@ -245,6 +251,25 @@ describe('Frontend Authentication & Role-Based Navigation', () => {
       expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
       expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
       expect(localStorage.getItem(USER_STORAGE_KEY)).toBeNull();
+    });
+
+    it('normalizes VITE_API_BASE_URL so requests always target /api without duplicating /api/api', () => {
+      expect(normalizeApiBaseUrl(undefined)).toBe('/api');
+      expect(normalizeApiBaseUrl('')).toBe('/api');
+      expect(normalizeApiBaseUrl('/api')).toBe('/api');
+      expect(normalizeApiBaseUrl('/api/')).toBe('/api');
+      expect(normalizeApiBaseUrl('https://event-ticket-booking-system.onrender.com')).toBe(
+        'https://event-ticket-booking-system.onrender.com/api',
+      );
+      expect(normalizeApiBaseUrl('https://event-ticket-booking-system.onrender.com/')).toBe(
+        'https://event-ticket-booking-system.onrender.com/api',
+      );
+      expect(normalizeApiBaseUrl('https://event-ticket-booking-system.onrender.com/api')).toBe(
+        'https://event-ticket-booking-system.onrender.com/api',
+      );
+      expect(normalizeApiBaseUrl('https://event-ticket-booking-system.onrender.com/api/')).toBe(
+        'https://event-ticket-booking-system.onrender.com/api',
+      );
     });
   });
 });

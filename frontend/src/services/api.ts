@@ -11,8 +11,26 @@ export const TOKEN_STORAGE_KEY = 'eventhub_token';
 export const USER_STORAGE_KEY = 'eventhub_user';
 export const AUTH_EXPIRED_EVENT = 'eventhub:auth-expired';
 
+/**
+ * Ensures the API base URL always targets the backend's `/api` mount path,
+ * whether VITE_API_BASE_URL is a bare origin, already ends with `/api`, or is unset.
+ */
+export function normalizeApiBaseUrl(rawUrl?: string): string {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) {
+    return '/api';
+  }
+
+  const withoutTrailingSlash = trimmed.replace(/\/+$/, '');
+  if (withoutTrailingSlash.endsWith('/api')) {
+    return withoutTrailingSlash;
+  }
+
+  return `${withoutTrailingSlash}/api`;
+}
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL),
   headers: {
     'Content-Type': 'application/json',
   },
