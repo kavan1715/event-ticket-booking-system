@@ -54,6 +54,18 @@ export function getJwtExpiresIn(): string {
   return process.env.JWT_EXPIRES_IN?.trim() || '1d';
 }
 
+export function getAllowedOrigins(): string[] {
+  const raw = process.env.FRONTEND_URL?.trim();
+  if (!raw) {
+    return [];
+  }
+
+  return raw
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter((origin) => origin.length > 0);
+}
+
 export const env: EnvConfig = Object.freeze({
   nodeEnv: process.env.NODE_ENV ?? 'development',
   port: parsePort(process.env.PORT),

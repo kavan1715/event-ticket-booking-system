@@ -5,10 +5,16 @@ import * as database from '../src/config/database';
 import { AppError } from '../src/middlewares/errorHandler';
 
 describe('Health Check & Core Error Handling', () => {
+  const originalFrontendUrl = process.env.FRONTEND_URL;
   const app = createApp();
 
   afterEach(() => {
     vi.restoreAllMocks();
+    if (originalFrontendUrl === undefined) {
+      delete process.env.FRONTEND_URL;
+    } else {
+      process.env.FRONTEND_URL = originalFrontendUrl;
+    }
   });
 
   it('GET /api/health should return 200 and backend status JSON', async () => {
@@ -63,5 +69,25 @@ describe('Health Check & Core Error Handling', () => {
       status: 'error',
       message: 'Route not found: GET /api/unknown-route',
     });
+  });
+
+  it('allows wildcard CORS when FRONTEND_URL is unset and restricts to configured origins when set', async () => {
+    delete process.env.FRONTEND_URL;
+    const openApp = createApp();
+    const openRes = await request(openApp).get('/api/health').set('Origin', 'https://any-site.com');
+    expect(openRes.headers['access-control-allow-origin']).toBe('*');
+
+    process.env.FRONTEND_URL = 'https://eventhub.vercel.app/, http://localhost:5173';
+    const restrictedApp = createApp();
+
+    const allowedRes = await request(restrictedApp)
+      .get('/api/health')
+      .set('Origin', 'https://eventhub.vercel.app');
+    expect(allowedRes.headers['access-control-allow-origin']).toBe('https://eventhub.vercel.app');
+
+    const blockedRes = await request(restrictedApp)
+      .get('/api/health')
+      .set('Origin', 'https://evil.example.com');
+    expect(blockedRes.headers['access-control-allow-origin']).toBeUndefined();
   });
 });
