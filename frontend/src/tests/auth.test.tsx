@@ -137,7 +137,8 @@ describe('Frontend Authentication & Role-Based Navigation', () => {
   });
 
   describe('Navbar & Role-Based Route Protection', () => {
-    it('hides Admin Panel for USER role and redirects /admin to /events', async () => {
+    it('hides Admin Panel and USER role label for regular USER accounts', async () => {
+      const user = userEvent.setup();
       localStorage.setItem(TOKEN_STORAGE_KEY, 'user-jwt');
       localStorage.setItem(
         USER_STORAGE_KEY,
@@ -150,9 +151,16 @@ describe('Frontend Authentication & Role-Based Navigation', () => {
       expect(screen.getByRole('link', { name: /upcoming events/i })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /my bookings/i })).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /admin panel/i })).not.toBeInTheDocument();
+      expect(screen.getByText('Regular User')).toBeInTheDocument();
+      expect(screen.queryByText('USER')).not.toBeInTheDocument();
+
+      // Also verify mobile drawer shows only name without USER badge
+      await user.click(screen.getByRole('button', { name: /toggle navigation menu/i }));
+      expect(screen.getAllByText('Regular User')).toHaveLength(2);
+      expect(screen.queryByText('USER')).not.toBeInTheDocument();
     });
 
-    it('shows Admin Panel for ADMIN role, allows /admin route, and logs out cleanly', async () => {
+    it('shows Admin Panel and ADMIN badge for ADMIN role, allows /admin route, and logs out cleanly', async () => {
       const user = userEvent.setup();
       localStorage.setItem(TOKEN_STORAGE_KEY, 'admin-jwt');
       localStorage.setItem(
@@ -164,6 +172,8 @@ describe('Frontend Authentication & Role-Based Navigation', () => {
 
       expect(await screen.findByRole('heading', { name: /admin panel/i })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /admin panel/i })).toBeInTheDocument();
+      expect(screen.getByText('EventHub Admin')).toBeInTheDocument();
+      expect(screen.getByText('ADMIN')).toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: /logout/i }));
 

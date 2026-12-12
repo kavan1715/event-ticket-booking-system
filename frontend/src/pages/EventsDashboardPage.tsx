@@ -1,4 +1,4 @@
-import { AlertCircle, CalendarX2, Sparkles } from 'lucide-react';
+import { AlertCircle, CalendarX2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { BookingModal } from '../components/BookingModal';
 import { EventCard } from '../components/EventCard';
@@ -85,11 +85,7 @@ export function EventsDashboardPage() {
         />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#2E2E2E] bg-[#1A1A1A] px-3 py-1 text-xs font-semibold tracking-wider text-[#C8A96B] uppercase dark:bg-[#252525]">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Curated Experiences</span>
-            </div>
-            <h1 className="font-display mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+            <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
               Upcoming Events
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#A8A59E]">

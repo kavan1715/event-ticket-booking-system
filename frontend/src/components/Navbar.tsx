@@ -96,15 +96,11 @@ export function Navbar() {
                 <span className="font-medium text-[#111111] dark:text-[#F7F6F2]">
                   {user.name}
                 </span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase ${
-                    isAdmin
-                      ? 'bg-[#C8A96B]/20 text-[#8A6D35] dark:bg-[#C8A96B]/20 dark:text-[#C8A96B]'
-                      : 'bg-[#F3ECE0] text-[#555555] dark:bg-[#252525] dark:text-[#D1CEC7]'
-                  }`}
-                >
-                  {user.role}
-                </span>
+                {isAdmin && (
+                  <span className="rounded-full bg-[#C8A96B]/20 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-[#8A6D35] uppercase dark:bg-[#C8A96B]/20 dark:text-[#C8A96B]">
+                    {user.role}
+                  </span>
+                )}
               </div>
               <button
                 type="button"
@@ -149,9 +145,11 @@ export function Navbar() {
                   <span className="font-medium text-[#111111] dark:text-[#F7F6F2]">
                     {user.name}
                   </span>
-                  <span className="rounded-full bg-[#F3ECE0] px-2 py-0.5 text-xs font-semibold text-[#111111] dark:bg-[#1A1A1A] dark:text-[#C8A96B]">
-                    {user.role}
-                  </span>
+                  {isAdmin && (
+                    <span className="rounded-full bg-[#F3ECE0] px-2 py-0.5 text-xs font-semibold text-[#111111] dark:bg-[#1A1A1A] dark:text-[#C8A96B]">
+                      {user.role}
+                    </span>
+                  )}
                 </div>
                 <NavLink
                   to="/events"
